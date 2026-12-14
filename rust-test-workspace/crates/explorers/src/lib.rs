@@ -23,7 +23,6 @@ impl XorShift {
     /// Entero en [lo, hi].
     pub fn range(&mut self, lo: u64, hi: u64) -> u64 {
         assert!(lo <= hi, "rango inválido: lo debe ser <= hi");
-        // u128 puede representar el ancho 2^64 del intervalo completo de u64.
         let width = (hi as u128) - (lo as u128) + 1;
         lo + (u128::from(self.next_u64()) % width) as u64
     }
