@@ -63,7 +63,7 @@ fn is_prime_trial(v: u64) -> bool {
     }
     let mut d = 2;
     while d <= v / d {
-        if v % d == 0 {
+        if v.is_multiple_of(d) {
             return false;
         }
         d += 1;

@@ -143,9 +143,10 @@ mod tests {
     #[test]
     fn range_supports_full_u64_interval() {
         let mut rng = XorShift::new(1);
+        let mut raw_rng = XorShift::new(1);
         for _ in 0..100 {
             let value = rng.range(0, u64::MAX);
-            assert!(value <= u64::MAX);
+            assert_eq!(value, raw_rng.next_u64());
         }
     }
 
