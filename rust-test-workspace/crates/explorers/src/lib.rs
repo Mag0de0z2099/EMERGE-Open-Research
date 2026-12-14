@@ -42,7 +42,11 @@ pub struct QuadExplorer {
 
 impl QuadExplorer {
     pub fn new(name: impl Into<String>, seed: u64) -> Self {
-        QuadExplorer { name: name.into(), rng: XorShift::new(seed), ambition_pct: 25 }
+        QuadExplorer {
+            name: name.into(),
+            rng: XorShift::new(seed),
+            ambition_pct: 25,
+        }
     }
 }
 
@@ -67,12 +71,24 @@ impl Explorer for QuadExplorer {
         let prefer: Vec<u64> = ctx
             .structures
             .iter()
-            .filter_map(|s| if let Structure::PreferK(k) = s { Some(*k) } else { None })
+            .filter_map(|s| {
+                if let Structure::PreferK(k) = s {
+                    Some(*k)
+                } else {
+                    None
+                }
+            })
             .collect();
         let avoid: BTreeSet<u64> = ctx
             .structures
             .iter()
-            .filter_map(|s| if let Structure::AvoidK(k) = s { Some(*k) } else { None })
+            .filter_map(|s| {
+                if let Structure::AvoidK(k) = s {
+                    Some(*k)
+                } else {
+                    None
+                }
+            })
             .collect();
 
         let mut attempts = 0;
@@ -123,13 +139,12 @@ mod tests {
         assert!(hs.len() <= 50 && !hs.is_empty());
         assert!(hs.iter().all(|h| h.claim().as_quad_prime().unwrap().0 != 7));
     }
- 
+
     #[test]
     fn range_supports_full_u64_interval() {
         let mut rng = XorShift::new(1);
         for _ in 0..100 {
-            let value = rng.range(0, u64::MAX);
-            assert!(value <= u64::MAX);
+            let _ = rng.range(0, u64::MAX);
         }
     }
 
@@ -142,10 +157,15 @@ mod tests {
     #[test]
     fn pending_refinements_share_the_total_output_budget() {
         let f = Foundations::toy();
-        let pending = (0..10).map(|i| emerge_core::PendingItem {
-            claim: Claim::quad_prime(41 + i, 20),
-            gap: emerge_core::Gap { missing: "test".into(), priority: 1 },
-        }).collect::<Vec<_>>();
+        let pending = (0..10)
+            .map(|i| emerge_core::PendingItem {
+                claim: Claim::quad_prime(41 + i, 20),
+                gap: emerge_core::Gap {
+                    missing: "test".into(),
+                    priority: 1,
+                },
+            })
+            .collect::<Vec<_>>();
         let mut ex = QuadExplorer::new("budget-test", 9);
         let ctx = ExploreContext {
             cycle: 1,
@@ -156,6 +176,4 @@ mod tests {
         };
         assert_eq!(ex.explore(&ctx).len(), 3);
     }
-
 }
-

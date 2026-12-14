@@ -29,7 +29,10 @@ impl Foundations {
         let version = self.version.checked_add(1)?;
         let mut axioms = self.axioms.clone();
         axioms.push(format!("enmienda v{}: {}", version, note.into()));
-        Some(Foundations { version, k_max, axioms })
+        Some(Foundations {
+            version,
+            k_max,
+            axioms,
+        })
     }
 }
-

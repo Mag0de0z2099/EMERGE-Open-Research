@@ -33,16 +33,25 @@ pub struct Log<T> {
 
 impl<T> Log<T> {
     pub fn new() -> Self {
-        Log { inner: Arc::new(RwLock::new(Inner { records: Vec::new(), ids: HashSet::new() })) }
+        Log {
+            inner: Arc::new(RwLock::new(Inner {
+                records: Vec::new(),
+                ids: HashSet::new(),
+            })),
+        }
     }
 
     pub fn reader(&self) -> LogReader<T> {
-        LogReader { inner: Arc::clone(&self.inner) }
+        LogReader {
+            inner: Arc::clone(&self.inner),
+        }
     }
 
     /// Exige la capacidad del verificador para entregar un escritor.
     pub fn writer(&self, _cap: &VerifierCap) -> LogWriter<T> {
-        LogWriter { inner: Arc::clone(&self.inner) }
+        LogWriter {
+            inner: Arc::clone(&self.inner),
+        }
     }
 }
 
@@ -58,7 +67,9 @@ pub struct LogReader<T> {
 
 impl<T> Clone for LogReader<T> {
     fn clone(&self) -> Self {
-        LogReader { inner: Arc::clone(&self.inner) }
+        LogReader {
+            inner: Arc::clone(&self.inner),
+        }
     }
 }
 
@@ -90,7 +101,12 @@ impl<T> LogWriter<T> {
             return None;
         }
         let seq = g.records.len() as u64;
-        g.records.push(Record { seq, id, prov, value });
+        g.records.push(Record {
+            seq,
+            id,
+            prov,
+            value,
+        });
         Some(seq)
     }
 }
@@ -104,7 +120,9 @@ pub struct PendingQueue {
 
 impl PendingQueue {
     pub fn new() -> Self {
-        PendingQueue { items: Arc::new(Mutex::new(Vec::new())) }
+        PendingQueue {
+            items: Arc::new(Mutex::new(Vec::new())),
+        }
     }
 
     /// Encola. Ignora duplicados que sigan en cola.
@@ -153,7 +171,10 @@ mod tests {
     use emerge_core::{Claim, Gap};
 
     fn prov() -> Provenance {
-        Provenance { cycle: 1, foundations_version: 1 }
+        Provenance {
+            cycle: 1,
+            foundations_version: 1,
+        }
     }
 
     #[test]
@@ -175,7 +196,10 @@ mod tests {
         let q = PendingQueue::new();
         let mk = |m, p| PendingItem {
             claim: Claim::quad_prime(1, m),
-            gap: Gap { missing: "x".into(), priority: p },
+            gap: Gap {
+                missing: "x".into(),
+                priority: p,
+            },
         };
         q.push(&cap, mk(1, 1));
         q.push(&cap, mk(2, 9));
@@ -187,4 +211,3 @@ mod tests {
         assert_eq!(q.len(), 1);
     }
 }
-

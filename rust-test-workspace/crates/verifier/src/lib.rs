@@ -14,7 +14,10 @@ use emerge_core::{
 use emerge_stores::{LogWriter, PendingQueue};
 
 fn unknown_family(c: &Claim) -> Verdict {
-    Verdict::Incomplete(Gap { missing: format!("familia desconocida: {}", c.family), priority: 0 })
+    Verdict::Incomplete(Gap {
+        missing: format!("familia desconocida: {}", c.family),
+        priority: 0,
+    })
 }
 
 const MAX_CANDIDATE_VALUE: u64 = 10_000_000;
@@ -28,7 +31,10 @@ fn budget_gap(m: u64, budget: u64) -> Verdict {
 }
 
 fn resource_gap(detail: impl Into<String>) -> Verdict {
-    Verdict::Incomplete(Gap { missing: detail.into(), priority: 10 })
+    Verdict::Incomplete(Gap {
+        missing: detail.into(),
+        priority: 10,
+    })
 }
 
 /// Evalúa n²+n+k sin permitir overflow. Los valores fuera del límite operativo
@@ -57,7 +63,7 @@ fn is_prime_trial(v: u64) -> bool {
     }
     let mut d = 2;
     while d <= v / d {
-        if v % d == 0 {
+        if v.is_multiple_of(d) {
             return false;
         }
         d += 1;
@@ -70,13 +76,17 @@ impl Verifier for TrialDivisionVerifier {
         "trial-division"
     }
     fn verify(&self, h: &Hypothesis<Unverified>) -> Verdict {
-        let Some((k, m)) = h.claim().as_quad_prime() else { return unknown_family(h.claim()) };
+        let Some((k, m)) = h.claim().as_quad_prime() else {
+            return unknown_family(h.claim());
+        };
         if m > self.budget {
             return budget_gap(m, self.budget);
         }
         for n in 0..=m {
             let Some(v) = quad_value(n, k) else {
-                return resource_gap(format!("n²+n+k excede el límite seguro ({MAX_CANDIDATE_VALUE}) o u64"));
+                return resource_gap(format!(
+                    "n²+n+k excede el límite seguro ({MAX_CANDIDATE_VALUE}) o u64"
+                ));
             };
             if !is_prime_trial(v) {
                 return composite(n, k, v);
@@ -99,18 +109,25 @@ impl Verifier for SieveVerifier {
         "sieve"
     }
     fn verify(&self, h: &Hypothesis<Unverified>) -> Verdict {
-        let Some((k, m)) = h.claim().as_quad_prime() else { return unknown_family(h.claim()) };
+        let Some((k, m)) = h.claim().as_quad_prime() else {
+            return unknown_family(h.claim());
+        };
         if m > self.budget {
             return budget_gap(m, self.budget);
         }
         let Some(max_u64) = quad_value(m, k) else {
-            return resource_gap(format!("límite de criba supera {MAX_CANDIDATE_VALUE} o u64"));
+            return resource_gap(format!(
+                "límite de criba supera {MAX_CANDIDATE_VALUE} o u64"
+            ));
         };
         let Ok(max) = usize::try_from(max_u64) else {
             return resource_gap("límite de criba no representable como usize");
         };
         if max >= MAX_SIEVE_ENTRIES {
-            return resource_gap(format!("criba requiere {} entradas; máximo permitido: {MAX_SIEVE_ENTRIES}", max.saturating_add(1)));
+            return resource_gap(format!(
+                "criba requiere {} entradas; máximo permitido: {MAX_SIEVE_ENTRIES}",
+                max.saturating_add(1)
+            ));
         }
         let Some(entries) = max.checked_add(1) else {
             return resource_gap("tamaño de criba desbordado");
@@ -137,7 +154,9 @@ impl Verifier for SieveVerifier {
         }
         for n in 0..=m {
             let Some(v) = quad_value(n, k) else {
-                return resource_gap(format!("n²+n+k excede el límite seguro ({MAX_CANDIDATE_VALUE}) o u64"));
+                return resource_gap(format!(
+                    "n²+n+k excede el límite seguro ({MAX_CANDIDATE_VALUE}) o u64"
+                ));
             };
             let Ok(index) = usize::try_from(v) else {
                 return resource_gap("índice de criba no representable como usize");
@@ -173,15 +192,27 @@ impl Verifier for QuorumVerifier {
     }
     fn verify(&self, h: &Hypothesis<Unverified>) -> Verdict {
         if self.members.is_empty() {
-            return Verdict::Incomplete(Gap { missing: "quórum sin miembros".into(), priority: 10 });
+            return Verdict::Incomplete(Gap {
+                missing: "quórum sin miembros".into(),
+                priority: 10,
+            });
         }
-        let verdicts: Vec<(&str, Verdict)> =
-            self.members.iter().map(|v| (v.name(), v.verify(h))).collect();
+        let verdicts: Vec<(&str, Verdict)> = self
+            .members
+            .iter()
+            .map(|v| (v.name(), v.verify(h)))
+            .collect();
 
-        if let Some((_, r)) = verdicts.iter().find(|(_, v)| matches!(v, Verdict::Refuted(_))) {
+        if let Some((_, r)) = verdicts
+            .iter()
+            .find(|(_, v)| matches!(v, Verdict::Refuted(_)))
+        {
             return r.clone();
         }
-        if verdicts.iter().all(|(_, v)| matches!(v, Verdict::Validated(_))) {
+        if verdicts
+            .iter()
+            .all(|(_, v)| matches!(v, Verdict::Validated(_)))
+        {
             let methods: Vec<&str> = verdicts.iter().map(|(n, _)| *n).collect();
             let details: Vec<String> = verdicts
                 .iter()
@@ -196,7 +227,10 @@ impl Verifier for QuorumVerifier {
             });
         }
         // Mezcla de Validated/Incomplete: quedarse con la brecha más urgente.
-        let mut gap = Gap { missing: "desacuerdo entre verificadores".into(), priority: 1 };
+        let mut gap = Gap {
+            missing: "desacuerdo entre verificadores".into(),
+            priority: 1,
+        };
         for (_, v) in &verdicts {
             if let Verdict::Incomplete(g) = v {
                 if g.priority >= gap.priority {
@@ -235,7 +269,13 @@ impl VerifierWorker {
         errors: LogWriter<ErrorEntry>,
         pending: PendingQueue,
     ) -> Self {
-        VerifierWorker { cap, verifier, knowledge, errors, pending }
+        VerifierWorker {
+            cap,
+            verifier,
+            knowledge,
+            errors,
+            pending,
+        }
     }
 
     /// Juzga y persiste. Es el único camino hacia los stores.
@@ -248,22 +288,45 @@ impl VerifierWorker {
                 let seq = self.knowledge.append(
                     id,
                     prov,
-                    KnowledgeEntry { claim: v.claim().clone(), evidence: v.evidence().clone() },
+                    KnowledgeEntry {
+                        claim: v.claim().clone(),
+                        evidence: v.evidence().clone(),
+                    },
                 );
-                if seq.is_some() { Outcome::Validated } else { Outcome::Duplicate }
+                if seq.is_some() {
+                    Outcome::Validated
+                } else {
+                    Outcome::Duplicate
+                }
             }
             Verdict::Refuted(counterexample) => {
                 let seq = self.errors.append(
                     id,
                     prov,
-                    ErrorEntry { claim: h.claim().clone(), counterexample },
+                    ErrorEntry {
+                        claim: h.claim().clone(),
+                        counterexample,
+                    },
                 );
-                if seq.is_some() { Outcome::Refuted } else { Outcome::Duplicate }
+                if seq.is_some() {
+                    Outcome::Refuted
+                } else {
+                    Outcome::Duplicate
+                }
             }
             Verdict::Incomplete(gap) => {
-                let fresh =
-                    self.pending.push(&self.cap, PendingItem { claim: h.claim().clone(), gap });
-                if fresh { Outcome::Incomplete } else { Outcome::Duplicate }
+                let fresh = self.pending.push(
+                    &self.cap,
+                    PendingItem {
+                        claim: h.claim().clone(),
+                        gap,
+                    },
+                );
+                if fresh {
+                    Outcome::Incomplete
+                } else {
+                    Outcome::Duplicate
+                }
             }
         }
     }
@@ -287,7 +350,10 @@ mod tests {
 
     #[test]
     fn euler_polynomial_is_validated_up_to_39() {
-        assert!(matches!(quorum(200).verify(&hyp(41, 39)), Verdict::Validated(_)));
+        assert!(matches!(
+            quorum(200).verify(&hyp(41, 39)),
+            Verdict::Validated(_)
+        ));
     }
 
     #[test]
@@ -300,7 +366,10 @@ mod tests {
 
     #[test]
     fn over_budget_is_incomplete() {
-        assert!(matches!(quorum(200).verify(&hyp(41, 500)), Verdict::Incomplete(_)));
+        assert!(matches!(
+            quorum(200).verify(&hyp(41, 500)),
+            Verdict::Incomplete(_)
+        ));
     }
 
     #[test]
@@ -311,24 +380,31 @@ mod tests {
         ]);
         assert!(matches!(q.verify(&hyp(41, 39)), Verdict::Incomplete(_)));
     }
- 
+
     #[test]
     fn huge_polynomial_is_rejected_without_overflow() {
         let h = hyp(u64::MAX, u64::MAX);
-        assert!(matches!(TrialDivisionVerifier { budget: u64::MAX }.verify(&h), Verdict::Incomplete(_)));
-        assert!(matches!(SieveVerifier { budget: u64::MAX }.verify(&h), Verdict::Incomplete(_)));
+        assert!(matches!(
+            TrialDivisionVerifier { budget: u64::MAX }.verify(&h),
+            Verdict::Incomplete(_)
+        ));
+        assert!(matches!(
+            SieveVerifier { budget: u64::MAX }.verify(&h),
+            Verdict::Incomplete(_)
+        ));
     }
 
     #[test]
     fn sieve_refuses_values_over_resource_limit() {
         let h = hyp(10_000_001, 0);
-        assert!(matches!(SieveVerifier { budget: 10 }.verify(&h), Verdict::Incomplete(_)));
+        assert!(matches!(
+            SieveVerifier { budget: 10 }.verify(&h),
+            Verdict::Incomplete(_)
+        ));
     }
 
     #[test]
     fn trial_division_handles_large_prime_without_square_overflow() {
         assert!(is_prime_trial(4_294_967_291));
     }
-
 }
-

@@ -23,7 +23,11 @@ pub struct Origin {
 
 impl Origin {
     pub fn new(explorer: impl Into<String>, cycle: u64) -> Self {
-        Origin { explorer: explorer.into(), cycle, parent: None }
+        Origin {
+            explorer: explorer.into(),
+            cycle,
+            parent: None,
+        }
     }
     pub fn with_parent(mut self, parent: Id) -> Self {
         self.parent = Some(parent);
@@ -70,7 +74,12 @@ impl<S> Hypothesis<S> {
 
 impl Hypothesis<Unverified> {
     pub fn new(claim: Claim, origin: Origin) -> Self {
-        Hypothesis { claim, origin, evidence: None, _state: PhantomData }
+        Hypothesis {
+            claim,
+            origin,
+            evidence: None,
+            _state: PhantomData,
+        }
     }
 
     /// Promueve a `Validated`. Requiere la capacidad del verificador.
@@ -87,7 +96,8 @@ impl Hypothesis<Unverified> {
 impl Hypothesis<Validated> {
     pub fn evidence(&self) -> &Evidence {
         // Invariante: `validate` siempre fija la evidencia.
-        self.evidence.as_ref().expect("Validated siempre tiene evidencia")
+        self.evidence
+            .as_ref()
+            .expect("Validated siempre tiene evidencia")
     }
 }
-

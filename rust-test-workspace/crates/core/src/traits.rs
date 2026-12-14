@@ -1,6 +1,6 @@
 use crate::foundations::Foundations;
 use crate::hypothesis::{Hypothesis, Unverified};
-use crate::knowledge::{ErrorEntry, KnowledgeEntry, PendingItem, Pattern, Structure};
+use crate::knowledge::{ErrorEntry, KnowledgeEntry, Pattern, PendingItem, Structure};
 use crate::verdict::Verdict;
 
 /// Lo que ve un explorador en cada ciclo. Es de solo lectura: no hay forma de
@@ -41,4 +41,3 @@ pub trait AbstractionEngine: Send {
 pub trait StructureGenerator: Send {
     fn generate(&self, foundations: &Foundations, patterns: &[Pattern]) -> Vec<Structure>;
 }
-

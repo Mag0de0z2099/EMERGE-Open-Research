@@ -41,4 +41,3 @@ pub enum Structure {
     PreferK(u64),
     AvoidK(u64),
 }
-
