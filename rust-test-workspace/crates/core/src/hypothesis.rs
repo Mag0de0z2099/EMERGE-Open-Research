@@ -23,7 +23,7 @@ pub struct Origin {
 
 impl Origin {
     pub fn new(explorer: impl Into<String>, cycle: u64) -> Self {
-        Origin { explorer: explorer.into(), cycle, parent: None } // rustfmt trigger
+        Origin { explorer: explorer.into(), cycle, parent: None }
     }
     pub fn with_parent(mut self, parent: Id) -> Self {
         self.parent = Some(parent);
