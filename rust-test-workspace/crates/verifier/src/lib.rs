@@ -322,13 +322,14 @@ mod tests {
     #[test]
     fn sieve_refuses_values_over_resource_limit() {
         let h = hyp(10_000_001, 0);
-        assert!(matches!(SieveVerifier { budget: 10 }.verify(&h), Verdict::Incomplete(_)));
+        assert!(matches!(
+            SieveVerifier { budget: 10 }.verify(&h),
+            Verdict::Incomplete(_)
+        ));
     }
 
     #[test]
     fn trial_division_handles_large_prime_without_square_overflow() {
         assert!(is_prime_trial(4_294_967_291));
     }
-
 }
-
