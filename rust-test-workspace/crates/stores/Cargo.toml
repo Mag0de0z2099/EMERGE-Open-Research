@@ -1,0 +1,8 @@
+[package]
+name = "emerge-stores"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+emerge-core = { path = "../core" }
+
