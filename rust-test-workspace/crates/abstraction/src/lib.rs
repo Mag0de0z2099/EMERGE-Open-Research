@@ -22,7 +22,10 @@ pub struct HeuristicAbstraction {
 
 impl Default for HeuristicAbstraction {
     fn default() -> Self {
-        HeuristicAbstraction { dead_at_most: 3, promising_min_m: 10 }
+        HeuristicAbstraction {
+            dead_at_most: 3,
+            promising_min_m: 10,
+        }
     }
 }
 
@@ -60,7 +63,13 @@ impl StructureGenerator for NeighbourhoodGenerator {
     fn generate(&self, f: &Foundations, patterns: &[Pattern]) -> Vec<Structure> {
         let avoid: BTreeSet<u64> = patterns
             .iter()
-            .filter_map(|p| if let Pattern::Dead { k } = p { Some(*k) } else { None })
+            .filter_map(|p| {
+                if let Pattern::Dead { k } = p {
+                    Some(*k)
+                } else {
+                    None
+                }
+            })
             .collect();
         let mut prefer = BTreeSet::new();
         for p in patterns {
@@ -90,11 +99,17 @@ mod tests {
         let f = Foundations::toy();
         let knowledge = vec![KnowledgeEntry {
             claim: Claim::quad_prime(41, 39),
-            evidence: Evidence { method: "t".into(), detail: String::new() },
+            evidence: Evidence {
+                method: "t".into(),
+                detail: String::new(),
+            },
         }];
         let errors = vec![ErrorEntry {
             claim: Claim::quad_prime(42, 7),
-            counterexample: Counterexample { at: Some(0), detail: String::new() },
+            counterexample: Counterexample {
+                at: Some(0),
+                detail: String::new(),
+            },
         }];
         let patterns = HeuristicAbstraction::default().distill(&f, &knowledge, &errors);
         assert!(patterns.contains(&Pattern::Dead { k: 42 }));
@@ -107,4 +122,3 @@ mod tests {
         assert!(!s.contains(&Structure::PreferK(42))); // 42 está muerto: Avoid gana
     }
 }
-

@@ -30,4 +30,3 @@ pub enum Verdict {
     Refuted(Counterexample),
     Incomplete(Gap),
 }
-

@@ -15,7 +15,10 @@ impl Claim {
     pub const QUAD_PRIME: &'static str = "quad_prime";
 
     pub fn new(family: impl Into<String>, params: Vec<u64>) -> Self {
-        Claim { family: family.into(), params }
+        Claim {
+            family: family.into(),
+            params,
+        }
     }
 
     /// Dominio de juguete: n² + n + k primo para todo n en 0..=m.
@@ -42,4 +45,3 @@ impl Claim {
         }
     }
 }
-

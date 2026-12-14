@@ -22,7 +22,9 @@ use emerge_core::{
 };
 use emerge_explorers::QuadExplorer;
 use emerge_stores::{Log, LogReader, PendingQueue};
-use emerge_verifier::{Outcome, QuorumVerifier, SieveVerifier, TrialDivisionVerifier, VerifierWorker};
+use emerge_verifier::{
+    Outcome, QuorumVerifier, SieveVerifier, TrialDivisionVerifier, VerifierWorker,
+};
 
 #[derive(Clone, Debug)]
 pub struct Config {
@@ -130,8 +132,10 @@ impl Components {
         Components {
             explorers: (0..3)
                 .map(|i| {
-                    Box::new(QuadExplorer::new(format!("explorer-{i}"), seed.wrapping_add(i * 7919 + 1)))
-                        as Box<dyn Explorer>
+                    Box::new(QuadExplorer::new(
+                        format!("explorer-{i}"),
+                        seed.wrapping_add(i * 7919 + 1),
+                    )) as Box<dyn Explorer>
                 })
                 .collect(),
             verifier: Arc::new(QuorumVerifier::new(vec![
@@ -141,7 +145,11 @@ impl Components {
             auditor: Arc::new(SieveVerifier { budget: 400 }),
             abstraction: Box::new(HeuristicAbstraction::default()),
             generator: Box::new(NeighbourhoodGenerator),
-            gate: if verbose { Box::new(PrintGate) } else { Box::new(SilentGate) },
+            gate: if verbose {
+                Box::new(PrintGate)
+            } else {
+                Box::new(SilentGate)
+            },
         }
     }
 }
@@ -225,7 +233,10 @@ impl Runtime {
 
         for cycle in 1..=self.cfg.max_cycles {
             cycles_run = cycle;
-            let prov = Provenance { cycle, foundations_version: self.foundations.version };
+            let prov = Provenance {
+                cycle,
+                foundations_version: self.foundations.version,
+            };
             let know_before = self.knowledge.len();
             let err_before = self.errors.len();
 
@@ -294,11 +305,21 @@ impl Runtime {
             let proposed = proposed.into_inner().unwrap();
 
             // 4) Abstracción -> estructuras para el siguiente ciclo.
-            let knowledge: Vec<KnowledgeEntry> =
-                self.knowledge.snapshot().into_iter().map(|r| r.value).collect();
-            let errors: Vec<ErrorEntry> =
-                self.errors.snapshot().into_iter().map(|r| r.value).collect();
-            let patterns = self.abstraction.distill(&self.foundations, &knowledge, &errors);
+            let knowledge: Vec<KnowledgeEntry> = self
+                .knowledge
+                .snapshot()
+                .into_iter()
+                .map(|r| r.value)
+                .collect();
+            let errors: Vec<ErrorEntry> = self
+                .errors
+                .snapshot()
+                .into_iter()
+                .map(|r| r.value)
+                .collect();
+            let patterns = self
+                .abstraction
+                .distill(&self.foundations, &knowledge, &errors);
             self.structures = self.generator.generate(&self.foundations, &patterns);
 
             // 6) Auditoría periódica.
@@ -345,8 +366,18 @@ impl Runtime {
         RunSummary {
             cycles_run,
             stop,
-            knowledge: self.knowledge.snapshot().into_iter().map(|r| r.value).collect(),
-            errors: self.errors.snapshot().into_iter().map(|r| r.value).collect(),
+            knowledge: self
+                .knowledge
+                .snapshot()
+                .into_iter()
+                .map(|r| r.value)
+                .collect(),
+            errors: self
+                .errors
+                .snapshot()
+                .into_iter()
+                .map(|r| r.value)
+                .collect(),
             pending_left: self.pending.len(),
             structures: self.structures.clone(),
             audit_failures: self.audit(),
@@ -354,4 +385,3 @@ impl Runtime {
         }
     }
 }
-
