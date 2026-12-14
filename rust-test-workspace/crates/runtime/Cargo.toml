@@ -1,0 +1,20 @@
+[package]
+name = "emerge-runtime"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "emerge_runtime"
+path = "src/lib.rs"
+
+[[bin]]
+name = "emerge"
+path = "src/main.rs"
+
+[dependencies]
+emerge-core = { path = "../core" }
+emerge-stores = { path = "../stores" }
+emerge-verifier = { path = "../verifier" }
+emerge-abstraction = { path = "../abstraction" }
+emerge-explorers = { path = "../explorers" }
+
