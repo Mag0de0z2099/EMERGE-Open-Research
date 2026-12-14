@@ -1,0 +1,52 @@
+name: Rust test workspace
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "rust-test-workspace/**"
+      - ".github/workflows/rust-test-workspace.yml"
+  pull_request:
+    paths:
+      - "rust-test-workspace/**"
+      - ".github/workflows/rust-test-workspace.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate experimental Rust workspace
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust-test-workspace
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install stable Rust, rustfmt and Clippy
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+
+      - name: Report Rust toolchain versions
+        run: |
+          rustc --version
+          cargo --version
+          rustup --version
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Compile workspace
+        run: cargo check --workspace --all-targets
+
+      - name: Run workspace tests
+        run: cargo test --workspace --all-targets
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
