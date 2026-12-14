@@ -288,3 +288,31 @@ Regression tests were added for several of these boundaries. **They have not bee
 The workspace does not resolve every finding in this audit. In particular, capability minting is still not a security boundary, pending work is not durably recoverable after process failure, quorum independence is not established, audit failures are not quarantined, and stable cryptographic identifiers are not implemented.
 
 **Updated integration decision:** keep the experimental workspace separate. Do not merge it into the official core until a local Rust toolchain run, independent review, and remaining high-priority design work are completed.
+
+## 10. Follow-up: Rust 1.87.0 toolchain validation (2026-12-14)
+
+The earlier statements that the workspace had not been compiled or tested describe the original static-review environment and remain part of that historical record. A later local verification established Rust 1.87.0 as the MSRV for the experimental workspace.
+
+The following four commands completed successfully locally using Rust 1.87.0:
+
+```bash
+cargo +1.87.0 fmt --all -- --check
+cargo +1.87.0 check --workspace --all-targets
+cargo +1.87.0 test --workspace --all-targets
+cargo +1.87.0 clippy --workspace --all-targets --all-features -- -D warnings
+```
+
+All four commands also completed successfully locally using stable Rust 1.100.1:
+
+```bash
+cargo +stable fmt --all -- --check
+cargo +stable check --workspace --all-targets
+cargo +stable test --workspace --all-targets
+cargo +stable clippy --workspace --all-targets --all-features -- -D warnings
+```
+
+On each toolchain, the test command passed 18 tests with no failures, and Clippy completed with warnings denied. The workspace has no external crate dependencies, and the tested code uses no API requiring a compiler newer than 1.87.0.
+
+**CI status — pending confirmation:** GitHub Actions is configured to run the four checks on Rust 1.87.0 and `stable`, but the first automatic execution of this new matrix has not yet been observed. No workflow was manually dispatched for this follow-up.
+
+This toolchain result updates the build-validation status only. It does not resolve the architectural findings above or approve integration: the workspace remains experimental and separate from the official core.

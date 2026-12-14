@@ -17,8 +17,12 @@ permissions:
 
 jobs:
   validate:
-    name: Validate experimental Rust workspace
+    name: Validate experimental Rust workspace (Rust ${{ matrix.toolchain }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: ["1.87.0", "stable"]
     defaults:
       run:
         working-directory: rust-test-workspace
@@ -27,10 +31,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Install stable Rust, rustfmt and Clippy
+      - name: Install Rust, rustfmt and Clippy
         uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
-          toolchain: stable
+          toolchain: ${{ matrix.toolchain }}
           components: rustfmt, clippy
 
       - name: Report Rust toolchain versions

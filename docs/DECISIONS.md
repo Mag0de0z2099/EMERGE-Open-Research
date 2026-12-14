@@ -278,6 +278,47 @@ Pending source review, compilation, formatting, and appropriate tests.
 #### Review conditions
 Update this entry after the source audit and record the resulting integration decisions separately.
 
+#### Dated clarification — 2026-12-14
+The “Pending source review, compilation, formatting, and appropriate tests” statement above records the status when ADR-006 was written and is preserved as historical text. As documented in ADR-007, the compilation, formatting, and test validation items were completed locally on 2026-12-14. The review needed for an integration decision and the architectural findings above remain open; these local checks do not approve integration.
+
+### ADR-007 — Declare Rust 1.87.0 as the experimental workspace MSRV
+
+- **Date:** 2026-12-14
+- **Status:** Accepted
+- **Category:** Methodology / Architecture
+- **Origin:** Rust workspace reproducibility review
+
+#### Context
+The experimental workspace used `u64::is_multiple_of`, which requires Rust 1.87.0 or later, but no minimum Rust version was declared. CI only selected the moving `stable` channel, so users could not determine the supported compiler floor.
+
+#### Decision
+Declare Rust 1.87.0 as the minimum supported Rust version for `rust-test-workspace`. Store the value in `[workspace.package]`, inherit it in all six crates, and validate both 1.87.0 and `stable` in GitHub Actions. This decision applies only to the experimental workspace and does not integrate it into the official core.
+
+#### Alternatives considered
+- Continue using only the moving `stable` toolchain: rejected because it does not communicate the compiler floor.
+- Declare 1.87.0 without testing it: rejected because compatibility must be established by execution.
+
+#### Expected consequences
+Contributors can identify the supported compiler floor, and CI detects regressions on both the floor and current stable Rust. Maintaining the lower-version CI job adds build time.
+
+#### Evidence and validation
+**Local validation — Rust 1.87.0:** On 2026-12-14, each of the four workspace checks passed: `cargo +1.87.0 fmt --all -- --check`, `cargo +1.87.0 check --workspace --all-targets`, `cargo +1.87.0 test --workspace --all-targets` (18 tests passed), and `cargo +1.87.0 clippy --workspace --all-targets --all-features -- -D warnings`.
+
+**Local validation — stable 1.100.1:** On 2026-12-14, the same four checks passed using the installed stable toolchain: `cargo +stable fmt --all -- --check`, `cargo +stable check --workspace --all-targets`, `cargo +stable test --workspace --all-targets` (18 tests passed), and `cargo +stable clippy --workspace --all-targets --all-features -- -D warnings`.
+
+The workspace has no external crate dependencies.
+
+**CI status — pending confirmation:** GitHub Actions is configured to run all four checks on Rust 1.87.0 and `stable`. Its first automatic execution of this new matrix has not yet been observed; no workflow was manually dispatched.
+
+#### Historical references
+- `rust-test-workspace/Cargo.toml`
+- `.github/workflows/rust-test-workspace.yml`
+- `rust-test-workspace/README.md`
+- `docs/RUST_CORE_AUDIT.md`, which retains the earlier static audit and records subsequent validation separately.
+
+#### Review conditions
+Reconsider this MSRV if the workspace adopts an API or dependency requiring a newer compiler, or if supporting 1.87.0 becomes impractical. Any change should be validated and recorded before updating the declared version.
+
 ## 5. Historical integrity and amendments
 
 The following rules apply to this decision log:
