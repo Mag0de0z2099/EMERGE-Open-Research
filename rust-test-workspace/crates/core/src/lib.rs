@@ -27,7 +27,6 @@ pub use claim::Claim;
 pub use foundations::Foundations;
 pub use hypothesis::{Hypothesis, Origin, Unverified, Validated};
 pub use id::Id;
-pub use knowledge::{ErrorEntry, KnowledgeEntry, PendingItem, Pattern, Provenance, Structure};
+pub use knowledge::{ErrorEntry, KnowledgeEntry, Pattern, PendingItem, Provenance, Structure};
 pub use traits::{AbstractionEngine, ExploreContext, Explorer, StructureGenerator, Verifier};
 pub use verdict::{Counterexample, Evidence, Gap, Verdict};
-

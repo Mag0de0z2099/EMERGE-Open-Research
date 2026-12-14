@@ -23,4 +23,3 @@ impl VerifierCap {
         VerifierCap { _private: () }
     }
 }
-

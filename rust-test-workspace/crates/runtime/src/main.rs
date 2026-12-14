@@ -8,7 +8,10 @@ fn main() {
     let max_cycles: u64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(25);
     let seed: u64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(2024);
 
-    let cfg = Config { max_cycles, ..Config::default() };
+    let cfg = Config {
+        max_cycles,
+        ..Config::default()
+    };
     let mut rt = Runtime::new(cfg, Foundations::toy(), Components::toy(seed, true));
 
     println!("emerge: ciclo de descubrimiento (dominio de juguete: n^2+n+k primo)\n");
@@ -17,7 +20,9 @@ fn main() {
     println!("\n== Resumen ==");
     match &s.stop {
         StopReason::MaxCycles => println!("parada: máximo de ciclos ({})", s.cycles_run),
-        StopReason::Stagnated(n) => println!("parada: estancamiento ({n} ciclos sin validar nada nuevo)"),
+        StopReason::Stagnated(n) => {
+            println!("parada: estancamiento ({n} ciclos sin validar nada nuevo)")
+        }
         StopReason::Gate(w) => println!("parada: gate humano ({w})"),
     }
     println!(
@@ -38,9 +43,19 @@ fn main() {
         println!("  k={k:<3} m={m:<3}  -> n^2+n+{k} primo para n=0..={m}");
     }
 
-    let avoid = s.structures.iter().filter(|x| matches!(x, Structure::AvoidK(_))).count();
-    let prefer = s.structures.iter().filter(|x| matches!(x, Structure::PreferK(_))).count();
+    let avoid = s
+        .structures
+        .iter()
+        .filter(|x| matches!(x, Structure::AvoidK(_)))
+        .count();
+    let prefer = s
+        .structures
+        .iter()
+        .filter(|x| matches!(x, Structure::PreferK(_)))
+        .count();
     println!("\nEstructuras aprendidas: {avoid} AvoidK, {prefer} PreferK");
-    println!("Auditoría final: {} afirmaciones ya no se sostienen", s.audit_failures.len());
+    println!(
+        "Auditoría final: {} afirmaciones ya no se sostienen",
+        s.audit_failures.len()
+    );
 }
-

@@ -22,4 +22,3 @@ impl fmt::Display for Id {
         write!(f, "{:016x}", self.0)
     }
 }
-
