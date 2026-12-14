@@ -1,0 +1,44 @@
+name: Format Rust workspace
+
+on:
+  push:
+    branches:
+      - fix/rustfmt-only
+    paths:
+      - "rust-test-workspace/**/*.rs"
+      - ".github/workflows/rustfmt-fix.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/rustfmt-only
+          fetch-depth: 0
+
+      - name: Install stable Rust and rustfmt
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          toolchain: stable
+          components: rustfmt
+
+      - name: Format workspace
+        run: cargo fmt --manifest-path rust-test-workspace/Cargo.toml --all
+
+      - name: Commit formatting-only changes
+        run: |
+          if git diff --quiet; then
+            echo "Rust workspace is already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rust-test-workspace
+          git commit -m "style(rust): apply rustfmt to test workspace"
+          git push origin HEAD:fix/rustfmt-only
