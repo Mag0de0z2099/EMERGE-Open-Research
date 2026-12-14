@@ -17,11 +17,26 @@ fn unknown_family(c: &Claim) -> Verdict {
     Verdict::Incomplete(Gap { missing: format!("familia desconocida: {}", c.family), priority: 0 })
 }
 
+const MAX_CANDIDATE_VALUE: u64 = 10_000_000;
+const MAX_SIEVE_ENTRIES: usize = MAX_CANDIDATE_VALUE as usize + 1;
+
 fn budget_gap(m: u64, budget: u64) -> Verdict {
     Verdict::Incomplete(Gap {
         missing: format!("rango m={m} excede el presupuesto del verificador ({budget})"),
         priority: 5,
     })
+}
+
+fn resource_gap(detail: impl Into<String>) -> Verdict {
+    Verdict::Incomplete(Gap { missing: detail.into(), priority: 10 })
+}
+
+/// Evalúa n²+n+k sin permitir overflow. Los valores fuera del límite operativo
+/// del prototipo se consideran trabajo incompleto, no una refutación.
+fn quad_value(n: u64, k: u64) -> Option<u64> {
+    let square = n.checked_mul(n)?;
+    let value = square.checked_add(n)?.checked_add(k)?;
+    (value <= MAX_CANDIDATE_VALUE).then_some(value)
 }
 
 fn composite(n: u64, k: u64, v: u64) -> Verdict {
@@ -41,7 +56,7 @@ fn is_prime_trial(v: u64) -> bool {
         return false;
     }
     let mut d = 2;
-    while d * d <= v {
+    while d <= v / d {
         if v % d == 0 {
             return false;
         }
@@ -60,7 +75,9 @@ impl Verifier for TrialDivisionVerifier {
             return budget_gap(m, self.budget);
         }
         for n in 0..=m {
-            let v = n * n + n + k;
+            let Some(v) = quad_value(n, k) else {
+                return resource_gap(format!("n²+n+k excede el límite seguro ({MAX_CANDIDATE_VALUE}) o u64"));
+            };
             if !is_prime_trial(v) {
                 return composite(n, k, v);
             }
@@ -86,8 +103,23 @@ impl Verifier for SieveVerifier {
         if m > self.budget {
             return budget_gap(m, self.budget);
         }
-        let max = (m * m + m + k) as usize;
-        let mut is_p = vec![true; max + 1];
+        let Some(max_u64) = quad_value(m, k) else {
+            return resource_gap(format!("límite de criba supera {MAX_CANDIDATE_VALUE} o u64"));
+        };
+        let Ok(max) = usize::try_from(max_u64) else {
+            return resource_gap("límite de criba no representable como usize");
+        };
+        if max >= MAX_SIEVE_ENTRIES {
+            return resource_gap(format!("criba requiere {} entradas; máximo permitido: {MAX_SIEVE_ENTRIES}", max.saturating_add(1)));
+        }
+        let Some(entries) = max.checked_add(1) else {
+            return resource_gap("tamaño de criba desbordado");
+        };
+        let mut is_p = Vec::new();
+        if is_p.try_reserve_exact(entries).is_err() {
+            return resource_gap("memoria insuficiente para construir la criba");
+        }
+        is_p.resize(entries, true);
         is_p[0] = false;
         if max >= 1 {
             is_p[1] = false;
@@ -104,8 +136,13 @@ impl Verifier for SieveVerifier {
             i += 1;
         }
         for n in 0..=m {
-            let v = n * n + n + k;
-            if !is_p[v as usize] {
+            let Some(v) = quad_value(n, k) else {
+                return resource_gap(format!("n²+n+k excede el límite seguro ({MAX_CANDIDATE_VALUE}) o u64"));
+            };
+            let Ok(index) = usize::try_from(v) else {
+                return resource_gap("índice de criba no representable como usize");
+            };
+            if !is_p[index] {
                 return composite(n, k, v);
             }
         }
@@ -274,5 +311,24 @@ mod tests {
         ]);
         assert!(matches!(q.verify(&hyp(41, 39)), Verdict::Incomplete(_)));
     }
+ 
+    #[test]
+    fn huge_polynomial_is_rejected_without_overflow() {
+        let h = hyp(u64::MAX, u64::MAX);
+        assert!(matches!(TrialDivisionVerifier { budget: u64::MAX }.verify(&h), Verdict::Incomplete(_)));
+        assert!(matches!(SieveVerifier { budget: u64::MAX }.verify(&h), Verdict::Incomplete(_)));
+    }
+
+    #[test]
+    fn sieve_refuses_values_over_resource_limit() {
+        let h = hyp(10_000_001, 0);
+        assert!(matches!(SieveVerifier { budget: 10 }.verify(&h), Verdict::Incomplete(_)));
+    }
+
+    #[test]
+    fn trial_division_handles_large_prime_without_square_overflow() {
+        assert!(is_prime_trial(4_294_967_291));
+    }
+
 }
 
