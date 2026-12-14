@@ -268,3 +268,23 @@ A successful run of these commands is necessary but not sufficient for security 
 The supplied code should be retained as a historical prototype. Corrections should be made in traceable commits, with the original behavior, reason for each change, tests, and observed results recorded. Do not overwrite the supplied snapshot or present this static review as an executed test report.
 
 This audit is itself versioned documentation. It may be superseded by a later review, but its findings and rationale should remain available in the repository history.
+
+
+## 9. Follow-up: experimental correction workspace (2026-12-14)
+
+A separate workspace has been published under `rust-test-workspace/`. It is explicitly marked **TEST ONLY** and is not an approved production integration. The original source snapshot and this audit remain preserved.
+
+The test workspace includes preliminary corrections for:
+- Overflow-safe trial-division loop bounds.
+- Checked evaluation of the toy polynomial and an explicit operational ceiling; unsupported values return `Incomplete`.
+- A bounded sieve with checked conversions and fallible memory reservation.
+- Inclusive random range handling across the full `u64` interval.
+- Shared output budgeting for pending refinements and new explorer proposals.
+- Runtime dequeue bounded by aggregate per-cycle explorer capacity.
+- Saturating neighbor arithmetic and checked foundations-version increments.
+
+Regression tests were added for several of these boundaries. **They have not been executed in this environment** because neither `cargo` nor `rustc` was available. Therefore these changes are source-level corrections only; compilation and test success remain unverified.
+
+The workspace does not resolve every finding in this audit. In particular, capability minting is still not a security boundary, pending work is not durably recoverable after process failure, quorum independence is not established, audit failures are not quarantined, and stable cryptographic identifiers are not implemented.
+
+**Updated integration decision:** keep the experimental workspace separate. Do not merge it into the official core until a local Rust toolchain run, independent review, and remaining high-priority design work are completed.
