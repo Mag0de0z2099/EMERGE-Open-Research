@@ -1,0 +1,9 @@
+[package]
+name = "emerge-verifier"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+emerge-core = { path = "../core" }
+emerge-stores = { path = "../stores" }
+
