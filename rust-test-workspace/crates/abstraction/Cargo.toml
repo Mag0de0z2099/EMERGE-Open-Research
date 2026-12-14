@@ -1,0 +1,8 @@
+[package]
+name = "emerge-abstraction"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+emerge-core = { path = "../core" }
+
